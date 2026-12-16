@@ -31,7 +31,7 @@ function render(st){const m=st.me;const waiting=st.phase==='lobby';const captain
  if(st.phase==='lobby')html+=`<p>等待所有玩家入场。满 ${st.capacity} 人后，房主点击“开始游戏”，随机发牌并随机产生首任队长。</p>`;
  if(st.phase==='captain')html+=`<p>请按线下约定传递队长。下一任队长本人点击“我是新队长”，系统不自动推算接棒顺序。</p><button id="claim">我是新队长</button>`;
  if(st.phase==='proposal'){
-  html+=`<p>由 <b>${escapeHTML(captain?.name||'—')}</b> 提名 ${st.sizes[st.round-1]} 名任务成员。提名后全员匿名表决。</p>`;
+  html+=`<p>由 <b>${escapeHTML(captain?.name||'—')}</b> 提名 ${st.sizes[st.round-1]} 名任务成员。提名后全员独立表决，投票结束后公开每人的选择。</p>`;
   if(m.id===st.captain_id){html+=`<div class="choices" id="candidates">${st.players.map(p=>`<label class="check"><input type="checkbox" value="${escapeHTML(p.id)}">${escapeHTML(p.name)}</label>`).join('')}</div><button id="propose">提交提名</button> `;}
   if(m.id===st.captain_id||m.is_host)html+=`<button class="secondary" id="release">撤销队长认领，重新交接</button>`;
  }
@@ -61,7 +61,7 @@ function formatEvent(e){const x=e.info||{};const t=`第 ${escapeHTML(x.round)} �
  case 'captain':return `👑 ${t} · 线下交接的新队长：${escapeHTML(x.captain)}`;
  case 'captain_reset':return `↩ ${t} · 已撤销队长认领，等待重新认领`;
  case 'proposal':return `📋 ${t} · 队长 ${escapeHTML(x.captain)} 提名：${(x.team||[]).map(escapeHTML).join('、')}`;
- case 'team_vote':return `🗳 ${t} · 赞成 ${escapeHTML(x.yes)} / 反对 ${escapeHTML(x.no)} · <b>${x.passed?'通过':'否决'}</b>`;
+ case 'team_vote':return `🗳 ${t} · 赞成 ${escapeHTML(x.yes)} / 反对 ${escapeHTML(x.no)} · <b>${x.passed?'通过':'否决'}</b>${Array.isArray(x.votes)?`<div class="row">${x.votes.map(v=>`<span class="pill">${escapeHTML(v.name)}：${v.choice==='yes'?'赞成':'反对'}</span>`).join('')}</div>`:''}`;
  case 'mission':return `⚔ 第 ${escapeHTML(x.round)} 个任务 · 成功票 ${escapeHTML(x.success)} / 失败票 ${escapeHTML(x.fail)} · <b>${x.passed?'任务成功':'任务失败'}</b>${x.required_fails===2?'（至少 2 票失败才算失败）':''}`;
  case 'assassination_start':return `🗡 正义已完成 3 次任务，进入刺杀阶段`;
  case 'assassination':return `🗡 刺客刺杀 ${escapeHTML(x.target)} · ${x.hit_merlin?'命中梅林，邪恶获胜':'未命中梅林，正义获胜'}`;
