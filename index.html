@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>阿瓦隆 · 自动主持 V1</title>
+<style>
+:root{color-scheme:dark;--bg:#101722;--card:#202c3c;--border:#39495d;--text:#ecf4ff;--muted:#afc1d4;--accent:#78d7c7;--gold:#ffd890;--red:#ff9fa1}*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif;background:linear-gradient(150deg,#17263a,#0e141e);color:var(--text);min-height:100vh}main{max-width:760px;margin:auto;padding:18px 14px 65px}header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}h1{font-size:1.6rem;margin:0;color:var(--gold)}h2{font-size:1.13rem;margin:0 0 12px}h3{font-size:1rem;margin:10px 0}p{line-height:1.65}small,.muted{color:var(--muted)}.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:17px;margin-bottom:14px;box-shadow:0 10px 24px #0002}.hero{background:linear-gradient(130deg,#253d4f,#1a293b)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.row{display:flex;flex-wrap:wrap;align-items:center;gap:9px}.pill{display:inline-block;padding:6px 10px;border:1px solid var(--border);background:#152331;border-radius:16px;font-size:.91rem}.tag{color:var(--accent)}.warn{color:var(--red)}.good{color:var(--accent)}input,select,button{font:inherit}input,select{background:#101b29;color:white;border:1px solid #5b6d81;border-radius:10px;padding:12px;max-width:100%;width:100%;margin:5px 0 12px}label{display:block;color:var(--muted);font-size:.93rem}button{background:var(--accent);color:#0b242a;border:0;border-radius:10px;padding:11px 15px;font-weight:700;cursor:pointer;min-height:44px}button.secondary{background:#34475d;color:white}button.danger{background:#613339;color:white}button:disabled{opacity:.45;cursor:not-allowed}.full{width:100%}.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:11px 0}.check{display:flex;align-items:center;gap:8px;background:#152331;padding:13px;border:1px solid var(--border);border-radius:10px;cursor:pointer;color:white}.check input{width:auto;margin:0;accent-color:#6ed2c3}.log{list-style:none;padding:0;margin:0}.log li{border-bottom:1px solid var(--border);padding:11px 0;line-height:1.6}.log li:last-child{border:0}.hide{display:none!important}#toast{position:sticky;top:7px;z-index:5;background:#3a2730;color:#ffe3e5;border:1px solid #ad6672;border-radius:10px;padding:12px;margin-bottom:12px;display:none}.role{padding:14px;background:#122835;border:1px solid #456979;border-radius:12px;margin:12px 0}code{color:var(--gold);font-size:1.14rem}a{color:var(--accent)}.help{font-size:.9rem;color:var(--muted)}@media(max-width:420px){main{padding:12px 10px 55px}.card{padding:14px}h1{font-size:1.34rem}}
+</style></head>
+<body><main><header><h1>⚔ 阿瓦隆 · 自动主持</h1><button id="refresh" class="secondary hide">↻ 刷新</button></header><div id="toast" role="alert"></div><div id="status" class="help">正在连接…</div><section id="home" class="hide"><div class="card hero"><h2>创建房间</h2><label>你的昵称<input id="name" maxlength="24" placeholder="例如：小明" autocomplete="nickname"></label><label>本局人数<select id="capacity"><option>5</option><option>6</option><option>7</option><option selected>8</option><option>9</option><option>10</option></select></label><button class="full" id="create">创建房间</button></div><div class="card"><h2>加入房间</h2><label>6 位房间号<input id="code" inputmode="numeric" maxlength="6" placeholder="例如 583921"></label><button id="join" class="full secondary">加入房间</button></div><p class="help">每位玩家使用自己的手机 / 独立浏览器会话。无需注册，浏览器会记住你的临时登录；清除浏览器数据可能导致无法恢复原玩家身份。</p></section><div id="game" class="hide"><div id="summary" class="card hero"></div><div id="phase" class="card"></div><div id="identity" class="card"></div><div id="people" class="card"></div><div id="history" class="card"></div><div id="admin" class="card"></div><button id="switch" class="secondary">切换房间（只退出本机界面）</button></div><p class="help">每 4 秒自动刷新，也可手动刷新。系统只公布当前阶段已完成的人数，不公布哪些玩家已经投票；组队赞成/反对总票数与任务成败票数仅在该阶段结束后公开。</p></main>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+// ★ 部署前只修改下面两项。使用 Project URL 和 publishable / anon 公钥，切勿使用 service_role / secret key。
+const SUPABASE_URL = 'https://wspoydybranwcljjyaau.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_qk3N6ZrRDrk7LF5-gXEcnQ_yLtsISts';
+const $ = id => document.getElementById(id);
+const escapeHTML = value => String(value??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const roleName={merlin:'梅林 · 正义',percival:'派西维尔 · 正义',servant:'忠臣 · 正义',assassin:'刺客 · 邪恶',morgana:'莫甘娜 · 邪恶',minion:'爪牙 · 邪恶'};
+const phaseName={lobby:'等待玩家',captain:'等待线下交接 / 新队长认领',proposal:'队长提名任务队伍',team_vote:'全员组队表决',mission_vote:'执行秘密任务',assassination:'刺客刺杀梅林',finished:'本局结束',closed:'房间关闭'};
+const keyCode='avalon_v1_code';
+let sb,code=localStorage.getItem(keyCode)||'',state=null,roleShown=false,loading=false,refreshing=false,renderKey='';
+const tell=(msg,ms=6500)=>{const el=$('toast');el.textContent=msg;el.style.display='block';clearTimeout(tell.timer);tell.timer=setTimeout(()=>el.style.display='none',ms);};
+const setStatus=s=>{$('status').textContent=s;};
+const safe=fn=>async(...args)=>{if(loading)return;loading=true;try{await fn(...args)}catch(e){tell(e.message||String(e))}finally{loading=false}};
+async function rpc(name,args){const {data,error}=await sb.rpc('avalon_'+name,args);if(error)throw new Error(error.message);return data;}
+function roomView(st){state=st;code=st.code;localStorage.setItem(keyCode,code);$('home').classList.add('hide');$('game').classList.remove('hide');$('refresh').classList.remove('hide');setStatus('已连接 · '+new Date().toLocaleTimeString());const next=JSON.stringify(st);if(next!==renderKey){renderKey=next;render(st)}}
+async function refresh(force=false){if(!sb||!code||refreshing||loading)return;refreshing=true;try{const st=await rpc('get_state',{p_code:code});if(force)renderKey='';roomView(st);}catch(e){setStatus('同步失败，可手动刷新');if(force)tell(e.message);}finally{refreshing=false}}
+function action(type,data={}){return safe(async()=>{const st=await rpc('action',{p_code:code,p_action:type,p_data:data});renderKey='';roomView(st)})();}
+const player=id=>(state?.players||[]).find(p=>p.id===id);
+const display=id=>escapeHTML(player(id)?.name||'—');
+const teamNames=ids=>(ids||[]).map(display).join('、')||'尚未提名';
+function render(st){const m=st.me;const waiting=st.phase==='lobby';const captain=player(st.captain_id);const total=st.progress.total,done=st.progress.done;
+ $('summary').innerHTML=`<h2>房间 <code>${escapeHTML(st.code)}</code> <span class="pill">${escapeHTML(phaseName[st.phase]||st.phase)}</span></h2><div class="row"><span class="pill">${st.players.length}/${st.capacity} 人</span><span class="pill">正义任务 ${st.good_wins} / 3</span><span class="pill">邪恶任务 ${st.evil_wins} / 3</span></div>${waiting?'':`<p>第 <b>${st.round}</b> 个任务 · 第 <b>${st.attempt}</b> 次组队表决<br>本任务需要 <b>${st.sizes[st.round-1]||'—'}</b> 人${st.capacity>=7&&st.round===4?' · 本任务需至少 2 张失败票才会失败':''}</p><p>当前队长：<b>${escapeHTML(captain?.name||'等待认领')}</b></p>`}<p class="tag">当前阶段完成：${done} / ${total} 人</p>`;
+ const phase=$('phase');let html=`<h2>📣 主持人：${escapeHTML(phaseName[st.phase])}</h2>`;
+ if(st.phase==='lobby')html+=`<p>等待所有玩家入场。满 ${st.capacity} 人后，房主点击“开始游戏”，随机发牌并随机产生首任队长。</p>`;
+ if(st.phase==='captain')html+=`<p>请按线下约定传递队长。下一任队长本人点击“我是新队长”，系统不自动推算接棒顺序。</p><button id="claim">我是新队长</button>`;
+ if(st.phase==='proposal'){
+  html+=`<p>由 <b>${escapeHTML(captain?.name||'—')}</b> 提名 ${st.sizes[st.round-1]} 名任务成员。提名后全员匿名表决。</p>`;
+  if(m.id===st.captain_id){html+=`<div class="choices" id="candidates">${st.players.map(p=>`<label class="check"><input type="checkbox" value="${escapeHTML(p.id)}">${escapeHTML(p.name)}</label>`).join('')}</div><button id="propose">提交提名</button> `;}
+  if(m.id===st.captain_id||m.is_host)html+=`<button class="secondary" id="release">撤销队长认领，重新交接</button>`;
+ }
+ if(st.phase==='team_vote')html+=`<p>本次提名：<b>${teamNames(st.team)}</b></p>${m.submitted?'<p class="tag">你已提交组队票，等待其余玩家。</p>':'<div class="row"><button id="yes">✅ 同意组队</button><button class="danger" id="no">❌ 反对组队</button></div>'}<p class="help">全部 ${st.capacity} 名玩家投票后，赞成票须严格超过半数才通过；平票不通过。连续第 5 次否决，邪恶直接获胜。</p>`;
+ if(st.phase==='mission_vote')html+=`<p>任务成员：<b>${teamNames(st.team)}</b>。只有任务成员可以提交秘密行动；其他人等待。</p>${st.team.includes(m.id)?(m.submitted?'<p class="tag">你已提交秘密任务票，等待其他任务成员。</p>':`<div class="row"><button id="success">✨ 任务成功</button>${['assassin','morgana','minion'].includes(m.role)?'<button id="fail" class="danger">🔥 任务失败</button>':''}</div>`):'<p>你不在本次任务队伍中。</p>'}`;
+ if(st.phase==='assassination')html+=`<p>正义已经完成 3 次任务，但尚未获胜。请刺客选择一名玩家进行刺杀。刺中梅林则邪恶胜利，否则正义胜利。</p>${m.role==='assassin'?`<label>刺杀目标<select id="target"><option value="">请选择</option>${st.players.filter(p=>p.id!==m.id).map(p=>`<option value="${escapeHTML(p.id)}">${escapeHTML(p.name)}</option>`).join('')}</select></label><button id="assassinate" class="danger">确认刺杀（不可撤销）</button>`:'<p class="tag">等待刺客选择目标…</p>'}`;
+ if(st.phase==='finished')html+=`<p style="font-size:1.25rem">🏆 <b>${st.winner==='good'?'正义获胜':'邪恶获胜'}</b></p><p>可由房主重新开局，玩家保留座位并重新随机发牌。</p>`;
+ if(st.phase==='closed')html+=`<p>房主已关闭本房间。无法继续游戏或重新加入。</p>`;
+ phase.innerHTML=html;
+ $('identity').innerHTML=`<h2>🔒 你的私人身份</h2><p>玩家：<b>${escapeHTML(m.name)}</b></p>${!m.role?'<p class="muted">开局后才会发牌。</p>':`<button id="toggleRole" class="secondary">${roleShown?'隐藏':'查看'}我的身份与线索</button>${roleShown?`<div class="role"><h3>${escapeHTML(roleName[m.role]||m.role)}</h3><p>${escapeHTML(m.vision_title||'无额外信息')}</p><p>${m.vision?.length?m.vision.map(x=>escapeHTML(x.name)).join('、'):'没有额外可见玩家'}</p><small>只在你的设备上查看。不要给其他玩家看屏幕。</small></div>`:''}`}`;
+ $('people').innerHTML=`<h2>👥 玩家名单</h2><div class="row">${st.players.map(p=>`<span class="pill">${p.seat}. ${escapeHTML(p.name)}${p.id===m.id?'（你）':''}${p.id===st.captain_id?' 👑':''}</span>`).join('')}</div>`;
+ $('history').innerHTML=`<h2>📜 已公开的游戏记录</h2>${st.history.length?`<ol class="log">${st.history.map(e=>`<li>${formatEvent(e)}</li>`).join('')}</ol>`:'<p class="muted">尚无记录</p>'}`;
+ $('admin').innerHTML=`<h2>⚙ 房间控制</h2>${m.is_host?`${waiting?`<button id="start" ${st.players.length!==st.capacity?'disabled':''}>开始游戏（${st.players.length}/${st.capacity}）</button> `:''}${['playing','finished'].includes(st.status)?'<button id="restart" class="secondary">重新开局并重新发牌</button> ':''}${st.status!=='closed'?'<button id="close" class="danger">结束并关闭房间</button>':''}`:'<p class="muted">仅房主可以开始、重开或关闭房间。</p>'}`;
+ const bind=(id,event,fn)=>{const el=$(id);if(el)el.addEventListener(event,fn)};
+ bind('toggleRole','click',()=>{roleShown=!roleShown;render(st)});
+ bind('claim','click',()=>action('claim_captain'));
+ bind('release','click',()=>{if(confirm('确定撤销当前队长？需要下一任队长重新认领。'))action('release_captain')});
+ bind('propose','click',()=>{const team=[...document.querySelectorAll('#candidates input:checked')].map(x=>x.value);if(team.length!==st.sizes[st.round-1])return tell('请恰好选择 '+st.sizes[st.round-1]+' 人');if(confirm('确认提名：'+team.map(id=>player(id)?.name).join('、')+'？'))action('propose',{team})});
+ bind('yes','click',()=>action('team_vote',{choice:'yes'}));bind('no','click',()=>action('team_vote',{choice:'no'}));
+ bind('success','click',()=>action('mission_vote',{choice:'success'}));bind('fail','click',()=>{if(confirm('确定提交“任务失败”暗票？'))action('mission_vote',{choice:'fail'})});
+ bind('assassinate','click',()=>{const target=$('target').value;if(!target)return tell('请选择目标');if(confirm('最终确认刺杀 '+(player(target)?.name||'')+'？不可撤销。'))action('assassinate',{target})});
+ bind('start','click',()=>action('start'));bind('restart','click',()=>{if(confirm('立即清空当前对局记录，并重新随机发牌？')){roleShown=false;action('restart')}});
+ bind('close','click',()=>{if(confirm('结束并永久关闭此房间？'))action('close')});
+}
+function formatEvent(e){const x=e.info||{};const t=`第 ${escapeHTML(x.round)} 个任务 · 第 ${escapeHTML(x.attempt)} 次组队`;switch(e.kind){
+ case 'start':return `🎲 开始游戏 · 首任随机队长：${escapeHTML(x.captain)}`;
+ case 'captain':return `👑 ${t} · 线下交接的新队长：${escapeHTML(x.captain)}`;
+ case 'captain_reset':return `↩ ${t} · 已撤销队长认领，等待重新认领`;
+ case 'proposal':return `📋 ${t} · 队长 ${escapeHTML(x.captain)} 提名：${(x.team||[]).map(escapeHTML).join('、')}`;
+ case 'team_vote':return `🗳 ${t} · 赞成 ${escapeHTML(x.yes)} / 反对 ${escapeHTML(x.no)} · <b>${x.passed?'通过':'否决'}</b>`;
+ case 'mission':return `⚔ 第 ${escapeHTML(x.round)} 个任务 · 成功票 ${escapeHTML(x.success)} / 失败票 ${escapeHTML(x.fail)} · <b>${x.passed?'任务成功':'任务失败'}</b>${x.required_fails===2?'（至少 2 票失败才算失败）':''}`;
+ case 'assassination_start':return `🗡 正义已完成 3 次任务，进入刺杀阶段`;
+ case 'assassination':return `🗡 刺客刺杀 ${escapeHTML(x.target)} · ${x.hit_merlin?'命中梅林，邪恶获胜':'未命中梅林，正义获胜'}`;
+ case 'end':return `🏆 对局结束：${escapeHTML(x.winner==='evil'?'邪恶':'正义')}获胜（${escapeHTML(x.reason)}）`;
+ case 'closed':return `🚪 房间已关闭`;
+ default:return escapeHTML(e.kind);
+}}
+$('create').onclick=safe(async()=>{const nm=$('name').value.trim();if(!nm)throw Error('请填写昵称');const st=await rpc('create_room',{p_name:nm,p_capacity:Number($('capacity').value)});roleShown=false;roomView(st)});
+$('join').onclick=safe(async()=>{const nm=$('name').value.trim();const room=$('code').value.trim();if(!nm)throw Error('请填写昵称');if(!/^\d{6}$/.test(room))throw Error('房间号必须是 6 位数字');const st=await rpc('join_room',{p_code:room,p_name:nm});roleShown=false;roomView(st)});
+$('refresh').onclick=()=>refresh(true);
+$('switch').onclick=()=>{if(!confirm('只切换本机显示，不会退出或关闭房间。确定？'))return;localStorage.removeItem(keyCode);code='';state=null;renderKey='';roleShown=false;$('game').classList.add('hide');$('refresh').classList.add('hide');$('home').classList.remove('hide')};
+async function init(){if(SUPABASE_URL.includes('YOUR_PROJECT_ID')||SUPABASE_KEY.includes('YOUR_PUBLISHABLE')){setStatus('尚未配置 Supabase：请先在 index.html 顶部填写 URL 和公钥。');$('home').classList.remove('hide');return;}
+ try{sb=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+ const {data:{session},error:sessionError}=await sb.auth.getSession();if(sessionError)throw sessionError;
+ if(!session){const {error}=await sb.auth.signInAnonymously();if(error)throw error;}
+ setStatus('已登录（无需注册）');$('home').classList.remove('hide');const saved=code;if(saved){try{roomView(await rpc('get_state',{p_code:saved}))}catch(e){setStatus('保存的房间无法恢复；可重新输入房间号');tell(e.message)}}
+ setInterval(()=>{if(code&&!document.hidden)refresh()},4000);
+ }catch(e){setStatus('初始化失败');tell('Supabase 连接/匿名登录失败：'+(e.message||String(e)),12000)}}
+init();
+</script></body></html>
