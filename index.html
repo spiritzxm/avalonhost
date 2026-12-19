@@ -3,7 +3,7 @@
 <style>
 :root{color-scheme:dark;--bg:#101722;--card:#202c3c;--border:#39495d;--text:#ecf4ff;--muted:#afc1d4;--accent:#78d7c7;--gold:#ffd890;--red:#ff9fa1}*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif;background:linear-gradient(150deg,#17263a,#0e141e);color:var(--text);min-height:100vh}main{max-width:760px;margin:auto;padding:18px 14px 65px}header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}h1{font-size:1.6rem;margin:0;color:var(--gold)}h2{font-size:1.13rem;margin:0 0 12px}h3{font-size:1rem;margin:10px 0}p{line-height:1.65}small,.muted{color:var(--muted)}.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:17px;margin-bottom:14px;box-shadow:0 10px 24px #0002}.hero{background:linear-gradient(130deg,#253d4f,#1a293b)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.row{display:flex;flex-wrap:wrap;align-items:center;gap:9px}.pill{display:inline-block;padding:6px 10px;border:1px solid var(--border);background:#152331;border-radius:16px;font-size:.91rem}.tag{color:var(--accent)}.warn{color:var(--red)}.good{color:var(--accent)}input,select,button{font:inherit}input,select{background:#101b29;color:white;border:1px solid #5b6d81;border-radius:10px;padding:12px;max-width:100%;width:100%;margin:5px 0 12px}label{display:block;color:var(--muted);font-size:.93rem}button{background:var(--accent);color:#0b242a;border:0;border-radius:10px;padding:11px 15px;font-weight:700;cursor:pointer;min-height:44px}button.secondary{background:#34475d;color:white}button.danger{background:#613339;color:white}button:disabled{opacity:.45;cursor:not-allowed}.full{width:100%}.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:11px 0}.check{display:flex;align-items:center;gap:8px;background:#152331;padding:13px;border:1px solid var(--border);border-radius:10px;cursor:pointer;color:white}.check input{width:auto;margin:0;accent-color:#6ed2c3}.log{list-style:none;padding:0;margin:0}.log li{border-bottom:1px solid var(--border);padding:11px 0;line-height:1.6}.log li:last-child{border:0}.hide{display:none!important}#toast{position:sticky;top:7px;z-index:5;background:#3a2730;color:#ffe3e5;border:1px solid #ad6672;border-radius:10px;padding:12px;margin-bottom:12px;display:none}.role{padding:14px;background:#122835;border:1px solid #456979;border-radius:12px;margin:12px 0}code{color:var(--gold);font-size:1.14rem}a{color:var(--accent)}.help{font-size:.9rem;color:var(--muted)}@media(max-width:420px){main{padding:12px 10px 55px}.card{padding:14px}h1{font-size:1.34rem}}
 </style></head>
-<body><main><header><h1>⚔ 阿瓦隆 · 自动主持</h1><button id="refresh" class="secondary hide">↻ 刷新</button></header><div id="toast" role="alert"></div><div id="status" class="help">正在连接…</div><section id="home" class="hide"><div class="card hero"><h2>创建房间</h2><label>你的昵称<input id="name" maxlength="24" placeholder="例如：小明" autocomplete="nickname"></label><label>本局人数<select id="capacity"><option>5</option><option>6</option><option>7</option><option selected>8</option><option>9</option><option>10</option></select></label><button class="full" id="create">创建房间</button></div><div class="card"><h2>加入房间</h2><label>6 位房间号<input id="code" inputmode="numeric" maxlength="6" placeholder="例如 583921"></label><button id="join" class="full secondary">加入房间</button></div><p class="help">每位玩家使用自己的手机 / 独立浏览器会话。无需注册，浏览器会记住你的临时登录；清除浏览器数据可能导致无法恢复原玩家身份。</p></section><div id="game" class="hide"><div id="summary" class="card hero"></div><div id="phase" class="card"></div><div id="identity" class="card"></div><div id="people" class="card"></div><div id="history" class="card"></div><div id="admin" class="card"></div><button id="switch" class="secondary">切换房间（只退出本机界面）</button></div><p class="help">每 4 秒自动刷新，也可手动刷新。系统只公布当前阶段已完成的人数，不公布哪些玩家已经投票；组队赞成/反对总票数与任务成败票数仅在该阶段结束后公开。</p></main>
+<body><main><header><h1>⚔ 阿瓦隆 · 自动主持</h1><button id="refresh" class="secondary hide">↻ 刷新</button></header><div id="toast" role="alert"></div><div id="status" class="help">正在连接…</div><section id="home" class="hide"><div class="card hero"><h2>创建房间</h2><label>你的昵称<input id="name" maxlength="24" placeholder="例如：小明" autocomplete="nickname"></label><label>本局人数<select id="capacity"><option>5</option><option>6</option><option>7</option><option selected>8</option><option>9</option><option>10</option></select></label><button class="full" id="create">创建房间</button></div><div class="card"><h2>加入房间</h2><label>6 位房间号<input id="code" inputmode="numeric" maxlength="6" placeholder="例如 583921"></label><button id="join" class="full secondary">加入房间</button><button id="recover" class="full secondary" type="button">申请恢复原身份（房主审核）</button><p class="help">输入原房间号和原昵称，点击申请恢复。房主线下核对后批准，无需恢复码。</p><div id="recoveryWaiting" class="help" aria-live="polite"></div></div><p class="help">每位玩家使用自己的手机 / 独立浏览器会话。无需注册，浏览器会记住你的临时登录；清除浏览器数据可能导致无法恢复原玩家身份。</p></section><div id="game" class="hide"><div id="summary" class="card hero"></div><div id="recoveryPanel" class="card hide"></div><div id="phase" class="card"></div><div id="identity" class="card"></div><div id="people" class="card"></div><div id="history" class="card"></div><div id="admin" class="card"></div><button id="switch" class="secondary">切换房间（只退出本机界面）</button></div><p class="help">每 4 秒自动刷新，也可手动刷新。系统只公布当前阶段已完成的人数，不公布哪些玩家已经投票；组队赞成/反对总票数与任务成败票数仅在该阶段结束后公开。</p></main>
 <script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 // ★ 部署前只修改下面两项。使用 Project URL 和 publishable / anon 公钥，切勿使用 service_role / secret key。
@@ -14,12 +14,13 @@ const escapeHTML = value => String(value??'').replace(/[&<>"']/g, c=>({'&':'&amp
 const roleName={merlin:'梅林 · 正义',percival:'派西维尔 · 正义',servant:'忠臣 · 正义',assassin:'刺客 · 邪恶',morgana:'莫甘娜 · 邪恶',minion:'爪牙 · 邪恶'};
 const phaseName={lobby:'等待玩家',captain:'等待线下交接 / 新队长认领',proposal:'队长提名任务队伍',team_vote:'全员组队表决',mission_vote:'执行秘密任务',assassination:'刺客刺杀梅林',finished:'本局结束',closed:'房间关闭'};
 const keyCode='avalon_v1_code';
+let recoveryRequestId=localStorage.getItem('avalon_recovery_request')||null,recoveryPollBusy=false,pendingPollBusy=false;
 let sb,code=localStorage.getItem(keyCode)||'',state=null,roleShown=false,loading=false,refreshing=false,renderKey='';
 const tell=(msg,ms=6500)=>{const el=$('toast');el.textContent=msg;el.style.display='block';clearTimeout(tell.timer);tell.timer=setTimeout(()=>el.style.display='none',ms);};
 const setStatus=s=>{$('status').textContent=s;};
 const safe=fn=>async(...args)=>{if(loading)return;loading=true;try{await fn(...args)}catch(e){tell(e.message||String(e))}finally{loading=false}};
 async function rpc(name,args){const {data,error}=await sb.rpc('avalon_'+name,args);if(error)throw new Error(error.message);return data;}
-function roomView(st){state=st;code=st.code;localStorage.setItem(keyCode,code);$('home').classList.add('hide');$('game').classList.remove('hide');$('refresh').classList.remove('hide');setStatus('已连接 · '+new Date().toLocaleTimeString());const next=JSON.stringify(st);if(next!==renderKey){renderKey=next;render(st)}}
+function roomView(st){recoveryRequestId=null;$('recoveryWaiting').textContent='';state=st;code=st.code;localStorage.setItem(keyCode,code);$('home').classList.add('hide');$('game').classList.remove('hide');$('refresh').classList.remove('hide');setStatus('已连接 · '+new Date().toLocaleTimeString());refreshRecoveryPanel();const next=JSON.stringify(st);if(next!==renderKey){renderKey=next;render(st)}}
 async function refresh(force=false){if(!sb||!code||refreshing||loading)return;refreshing=true;try{const st=await rpc('get_state',{p_code:code});if(force)renderKey='';roomView(st);}catch(e){setStatus('同步失败，可手动刷新');if(force)tell(e.message);}finally{refreshing=false}}
 function action(type,data={}){return safe(async()=>{const st=await rpc('action',{p_code:code,p_action:type,p_data:data});renderKey='';roomView(st)})();}
 const player=id=>(state?.players||[]).find(p=>p.id===id);
@@ -71,14 +72,45 @@ function formatEvent(e){const x=e.info||{};const t=`第 ${escapeHTML(x.round)} �
 }}
 $('create').onclick=safe(async()=>{const nm=$('name').value.trim();if(!nm)throw Error('请填写昵称');const st=await rpc('create_room',{p_name:nm,p_capacity:Number($('capacity').value)});roleShown=false;roomView(st)});
 $('join').onclick=safe(async()=>{const nm=$('name').value.trim();const room=$('code').value.trim();if(!nm)throw Error('请填写昵称');if(!/^\d{6}$/.test(room))throw Error('房间号必须是 6 位数字');const st=await rpc('join_room',{p_code:room,p_name:nm});roleShown=false;roomView(st)});
+$('recover').onclick=safe(async()=>{
+ const nm=$('name').value.trim(),room=$('code').value.trim();
+ if(!nm||!/^\d{6}$/.test(room))throw Error('请输入原昵称和6位房间号');
+ const result=await rpc('request_recovery',{p_code:room,p_name:nm});
+ recoveryRequestId=result.request_id;localStorage.setItem('avalon_recovery_request',recoveryRequestId);
+ $('recoveryWaiting').textContent='恢复申请已提交，等待房主审核。请保持此页面打开。';
+});
+async function refreshRecoveryPanel(){
+ if(!state?.me?.is_host){$('recoveryPanel').classList.add('hide');return;}if(pendingPollBusy)return;
+ pendingPollBusy=true;
+ try{
+ const requests=await rpc('recovery_pending',{p_code:code});
+ const panel=$('recoveryPanel');panel.classList.remove('hide');
+ panel.innerHTML='<h2>🔑 身份恢复申请（仅房主可见）</h2>'+(requests.length?requests.map(q=>
+ `<div class="card"><p>${escapeHTML(q.seat)}号 ${escapeHTML(q.name)} 申请恢复</p><p class="help">请在线下确认申请者本人，再批准。</p><button type="button" data-request="${q.id}" data-decision="yes">批准恢复</button> <button type="button" class="secondary" data-request="${q.id}" data-decision="no">拒绝</button></div>`).join(''):'<p class="help">暂无待处理申请</p>');
+ panel.querySelectorAll('button[data-request]').forEach(btn=>btn.addEventListener('click',safe(async()=>{
+ const yes=btn.dataset.decision==='yes';if(yes&&!confirm('已在线下确认该玩家本人？批准后原设备将失去操作权限。'))return;
+ await rpc('recovery_decide',{p_code:code,p_request_id:btn.dataset.request,p_approve:yes});
+ tell(yes?'已批准恢复':'已拒绝申请');await refreshRecoveryPanel();
+ })));
+ }catch(e){console.warn('恢复申请同步失败',e)}finally{pendingPollBusy=false;}
+}
+async function pollRecovery(){
+ if(!recoveryRequestId||recoveryPollBusy)return;
+ recoveryPollBusy=true;
+ try{const result=await rpc('recovery_status',{p_request_id:recoveryRequestId});
+ if(result.status==='approved'){const room=result.code;recoveryRequestId=null;localStorage.removeItem('avalon_recovery_request');roleShown=false;roomView(await rpc('get_state',{p_code:room}));tell('身份恢复成功');}
+ else if(result.status==='rejected'||result.status==='cancelled'){
+ recoveryRequestId=null;localStorage.removeItem('avalon_recovery_request');$('recoveryWaiting').textContent='申请未通过，请与房主确认后重试。';}
+ }catch(e){console.warn('恢复状态同步失败',e)}finally{recoveryPollBusy=false;}
+}
 $('refresh').onclick=()=>refresh(true);
 $('switch').onclick=()=>{if(!confirm('只切换本机显示，不会退出或关闭房间。确定？'))return;localStorage.removeItem(keyCode);code='';state=null;renderKey='';roleShown=false;$('game').classList.add('hide');$('refresh').classList.add('hide');$('home').classList.remove('hide')};
 async function init(){if(SUPABASE_URL.includes('YOUR_PROJECT_ID')||SUPABASE_KEY.includes('YOUR_PUBLISHABLE')){setStatus('尚未配置 Supabase：请先在 index.html 顶部填写 URL 和公钥。');$('home').classList.remove('hide');return;}
  try{sb=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
  const {data:{session},error:sessionError}=await sb.auth.getSession();if(sessionError)throw sessionError;
  if(!session){const {error}=await sb.auth.signInAnonymously();if(error)throw error;}
- setStatus('已登录（无需注册）');$('home').classList.remove('hide');const saved=code;if(saved){try{roomView(await rpc('get_state',{p_code:saved}))}catch(e){setStatus('保存的房间无法恢复；可重新输入房间号');tell(e.message)}}
- setInterval(()=>{if(code&&!document.hidden)refresh()},4000);
+ setStatus('已登录（无需注册）');$('home').classList.remove('hide');if(recoveryRequestId){$('recoveryWaiting').textContent='检测到待处理的恢复申请，正在查询房主审核结果';pollRecovery();}const saved=code;if(saved){try{roomView(await rpc('get_state',{p_code:saved}))}catch(e){setStatus('保存的房间无法恢复；可重新输入房间号');tell(e.message)}}
+ setInterval(()=>{if(document.hidden)return;if(code)refresh();if(recoveryRequestId)pollRecovery();if(state?.me?.is_host)refreshRecoveryPanel()},4000);
  }catch(e){setStatus('初始化失败');tell('Supabase 连接/匿名登录失败：'+(e.message||String(e)),12000)}}
 init();
 </script></body></html>
